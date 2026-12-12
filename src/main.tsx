@@ -1,7 +1,7 @@
 import React, {useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {Activity,ArrowDownLeft,ArrowUpRight,BarChart3,CalendarDays,Check,ChevronDown,ChevronLeft,ChevronRight,Cloud,Download,Flower2,Heart,LayoutGrid,Leaf,LogOut,Menu,Plus,Search,Settings,SlidersHorizontal,Sparkles,Tag,Trash2,X} from 'lucide-react';
-import {onAuthStateChanged,signInWithPopup,GoogleAuthProvider,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signOut,type User} from 'firebase/auth';
+import {onAuthStateChanged,browserPopupRedirectResolver,signInWithPopup,GoogleAuthProvider,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,signOut,type User} from 'firebase/auth';
 import {collection,onSnapshot,doc,setDoc,deleteDoc} from 'firebase/firestore';
 import {auth,db,configured} from './firebase';
 import {demoEvents} from './demo';
@@ -23,7 +23,7 @@ function App(){
  const filtered=filterEvents(events,search,label,start,end);
  const days=new Set(filtered.map(e=>new Date(e.timestamp).toLocaleDateString())).size;
  const counts=labels.map(l=>({label:l,count:filtered.filter(e=>e.labels.includes(l)).length})).filter(x=>x.count).sort((a,b)=>b.count-a.count);
- async function login(google=false){if(!auth)return;setBusy(true);setError('');try{if(google)await signInWithPopup(auth,new GoogleAuthProvider());else if(signup)await createUserWithEmailAndPassword(auth,email,password);else await signInWithEmailAndPassword(auth,email,password);setDemo(false)}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
+ async function login(google=false){if(!auth)return;setBusy(true);setError('');try{if(google)await signInWithPopup(auth,new GoogleAuthProvider(),browserPopupRedirectResolver);else if(signup)await createUserWithEmailAndPassword(auth,email,password);else await signInWithEmailAndPassword(auth,email,password);setDemo(false)}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
  function save(e:React.FormEvent){e.preventDefault();if(!editor?.title?.trim()||!editor.timestamp)return;const entry:LifeEvent={id:editor.id||crypto.randomUUID(),title:editor.title.trim(),description:editor.description?.trim()||'',timestamp:new Date(editor.timestamp).toISOString(),labels:[...new Set((editor.labels||[]).map(l=>l.trim()).filter(Boolean))]};if(demo)setEvents(old=>[...old.filter(x=>x.id!==entry.id),entry]);else if(user&&db){void setDoc(doc(db,'users',user.uid,'events',entry.id),entry).catch(e=>setError(e.message))}setEditor(null);setNotice('Your moment has been saved');}
  function remove(){if(!editor?.id||!confirm('Delete this moment? This cannot be undone.'))return;const id=editor.id;if(demo){const next=events.filter(e=>e.id!==id);setEvents(next);localStorage.setItem('moosh-demo',JSON.stringify(next))}else if(user&&db)void deleteDoc(doc(db,'users',user.uid,'events',id)).catch(e=>setError(e.message));setEditor(null);setNotice('Moment deleted')}
  function addLabel(l:string){l=l.trim().slice(0,60);if(l&&editor&&(editor.labels||[]).length<50)setEditor({...editor,labels:[...new Set([...(editor.labels||[]),l])]});setLabelDraft('')}
