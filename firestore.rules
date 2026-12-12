@@ -1,0 +1,15 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  match /users/{userId}/events/{eventId} {
+   allow read, delete: if request.auth != null && request.auth.uid == userId;
+   allow create, update: if request.auth != null && request.auth.uid == userId
+    && request.resource.data.keys().hasOnly(['id','title','description','timestamp','labels'])
+    && request.resource.data.id == eventId
+    && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 160
+    && request.resource.data.description is string && request.resource.data.description.size() <= 10000
+    && request.resource.data.timestamp is string
+    && request.resource.data.labels is list && request.resource.data.labels.size() <= 50;
+  }
+ }
+}

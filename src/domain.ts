@@ -1,0 +1,4 @@
+export type LifeEvent = {id:string; title:string; description:string; timestamp:string; labels:string[]};
+export function periodStart(period:string, now = new Date()) { const d = new Date(now); d.setHours(0,0,0,0); if(period==='7')d.setDate(d.getDate()-6); else if(period==='30')d.setDate(d.getDate()-29); else if(period==='4m') d.setMonth(d.getMonth()-4); else return new Date(0); return d; }
+export function filterEvents(events:LifeEvent[], search:string, label:string, start:Date, end = new Date()) {return events.filter(e=>new Date(e.timestamp)>=start&&new Date(e.timestamp)<=end&&(!label||e.labels.includes(label))&&`${e.title} ${e.description} ${e.labels.join(' ')}`.toLowerCase().includes(search.toLowerCase())).sort((a,b)=>b.timestamp.localeCompare(a.timestamp));}
+export const labelColor = (label:string) => {let h=0; for(const c of label)h=(h*31+c.charCodeAt(0))|0; return ['sage','peach','lavender','blue','yellow'][Math.abs(h)%5]};
